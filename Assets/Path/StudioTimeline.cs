@@ -16,7 +16,7 @@ namespace PixelPath
         void BringForward()
         {
             // Keep the wings ahead of the furthest rotated grid corner.
-            Vector3 reference = new Vector3(0, 1.58f, -2.36f);
+            Vector3 reference = new Vector3(0, 1.58f, -2.62f);
             panel.position = Vector3.Lerp(reference, panel.position, .63f);
             panel.localScale = Vector3.one * .63f;
         }
@@ -36,15 +36,35 @@ namespace PixelPath
                 Button("Show timeline", 0, 0, .53f, () => folded = false);
                 return;
             }
-            Panel("Animation Timeline", 0, .87f, -.66f, 1.42f, .49f, 0, 24);
+            Panel("", 0, .775f, -.76f, 1.52f, .407f, 0, 24);
             BringForward();
-            Button("v", .64f, .156f, .056f, () => folded = true, false, .062f);
-            clock = Label("", 0, .088f, .58f, .068f, .042f);
+            panel.name = "Animation Timeline";
+            Label("<b>Animation Timeline</b>", 0, .126f, .55f, .071f, .054f);
+            Button("v", .705f, .124f, .065f, () => folded = true, false, .066f);
+            Button("<", -.705f, .124f, .065f, () => Seek(tick - 1), false, .066f);
+            Button(">", .705f, -.124f, .065f, () => Seek(tick + 1), false, .066f);
+            Plate(0, -.128f, .34f, .074f, -.002f, 12);
+            Plate(0, -.128f, .334f, .067f, -.005f, 2);
+            clock = Label("", 0, -.128f, .307f, .058f, .038f);
             bool playButton = !playing;
-            Button(playing ? "Pause" : "Play", -.506f, .12f, .18f, () => { if (tick >= C.duration) tick = 0; preview = true; playing = playButton; });
-            Button("Stop", .51f, .12f, .18f, () => Seek(0));
-            rail = Button("", 0, 0, 1.25f, () => { }, false, .058f);
-            needle = Solid(panel, Vector3.zero, new Vector3(.009f, .102f, .01f), 7);
+            Icon("Previous", -.592f, .124f, .077f, () => KeyCommand(0));
+            Icon(playing ? "Pause" : "Play", -.506f, .124f, .077f, () => { if (tick >= C.duration) tick = 0; preview = true; playing = playButton; });
+            Icon("Stop", -.42f, .124f, .077f, () => Seek(0));
+            Icon("Next", -.334f, .124f, .077f, () => KeyCommand(4));
+            Icon("Set key", .353f, .124f, .082f, () => KeyCommand(1));
+            Icon("Copy +1", .444f, .124f, .082f, () => KeyCommand(2));
+            Icon("Delete key", .535f, .124f, .082f, () => KeyCommand(3));
+            rail = Button("", 0, 0, 1.25f, () => { }, false, .013f);
+            rail.GetComponent<BoxCollider>().size = new Vector3(1.25f, .088f, .012f);
+            rail.GetComponent<Renderer>().sharedMaterial = mats[13];
+            for (int j = 0; j <= 16; j++)
+            {
+                float x = (j / 16f - .5f) * 1.25f;
+                Solid(panel, new Vector3(x, 0, -.009f), new Vector3(.005f, j % 4 == 0 ? .049f : .021f, .005f), j % 4 == 0 ? 0 : 12);
+                if (j % 4 == 0)
+                    Label((C.duration * j / 384f).ToString("F2"), x, -.054f, .183f, .04f, .031f);
+            }
+            needle = Solid(panel, Vector3.zero, new Vector3(.006f, .088f, .006f), 4);
             foreach (var k in C.keys.Where(k => k.target == selected))
             {
                 float x = 1.25f * k.tick / C.duration - .625f;
@@ -52,7 +72,7 @@ namespace PixelPath
                 mark.localRotation = Quaternion.Euler(0, 0, 45);
                 actions[mark] = () => Seek(k.tick);
             }
-            Row(-.137f, 1.23f, new[] { "Previous", "Set key", "Copy +1", "Delete key", "Next" }, i =>
+            void KeyCommand(int i)
             {
                 var p = Current;
                 Document.Check(p != null, "Select an object");
@@ -75,17 +95,26 @@ namespace PixelPath
                 }
                 session.Change(() => { if (i == 3) C.keys.RemoveAll(k => k.target == selected && k.tick == t); else C.Put(selected, t, Pose(p)); });
                 Seek(t);
-            });
-            Panel("Clips", -.969f, .87f, -.8f, .57f, .55f, -32, 22);
+            }
+            Panel("Clips", -.999f, .788f, -.912f, .573f, .53f, -32, 22);
             BringForward();
             clipOffset = Mathf.Clamp(clipOffset, 0, Math.Max(0, D.clips.Count - 2));
             int n = 0;
             foreach (var c in D.clips.Skip(clipOffset).Take(2))
             {
-                Button(c.name, 0, .101f - .084f * n++, .435f, () => { D.active = D.clips.IndexOf(c); tick = 0; preview = true; }, c == C, .069f);
+                float y = .081f - .088f * n++;
+                var row = Button("", -.035f, y, .36f, () => { D.active = D.clips.IndexOf(c); tick = 0; preview = true; }, false, .074f);
+                row.name = c.name;
+                Label(c.name, -.035f, y, .33f, .068f, .041f, c == C ? 4 : 13);
             }
-            Row(-.068f, .45f, new[] { "Prev", "Next" }, i => clipOffset += 2 * i - 1, -1, .063f);
-            Row(-.176f, .51f, new[] { "Add", "Name", "Copy", "Del" }, i =>
+            Button("^", .18f, .081f, .063f, () => clipOffset--, false, .068f);
+            Button("v", .18f, -.007f, .063f, () => clipOffset++, false, .068f).name = "Scroll clips";
+            for (int j = 0; j < 4; j++)
+            {
+                int command = j;
+                Icon(new[] { "Add", "Name", "Copy", "Del" }[j], (j - 1.5f) * .104f, -.143f, .084f, () => ClipCommand(command));
+            }
+            void ClipCommand(int i)
             {
                 if (i == 1)
                 {
@@ -112,14 +141,22 @@ namespace PixelPath
                 clipOffset = D.active - 1;
                 tick = 0;
                 preview = true;
-            });
-            Panel("Settings", .969f, .87f, -.8f, .57f, .55f, 32, 22);
+            }
+            Panel("Settings", .999f, .788f, -.912f, .573f, .53f, 32, 22);
             BringForward();
-            Row(.104f, .475f, new[] { "-", C.duration / 24 + " sec", "+" }, i => session.Change(() => C.duration += 24 * (i - 1)), -1, .064f);
-            Row(.024f, .475f, new[] { "-", C.speed + "x", "+" }, i => session.Change(() => C.speed += .25f * (i - 1)), -1, .064f);
-            Row(-.059f, .5f, new[] { "Step", "Linear", "Smooth" }, i => session.Change(() => C.curve = i), C.curve, .064f);
-            Button("Loop " + (C.loop ? "ON" : "OFF"), 0, -.16f, .36f, () => session.Change(() => C.loop = !C.loop), C.loop);
+            void Setting(string name, float y, string value, Action<int> change)
+            {
+                Label(name, -.109f, y, .237f, .062f, .035f);
+                Button("-", .04f, y, .052f, () => change(-1), false, .059f);
+                Label(value, .121f, y, .098f, .06f, .034f, 7);
+                Button("+", .202f, y, .052f, () => change(1), false, .059f);
+            }
+            Setting("Duration", .112f, C.duration / 24 + "s", d => session.Change(() => C.duration += 24 * d));
+            Setting("Playback Speed", .041f, C.speed + "x", d => session.Change(() => C.speed += .25f * d));
+            Label("Interpolation", 0, -.023f, .356f, .053f, .036f);
+            Row(-.083f, .468f, new[] { "Step", "Linear", "Smooth" }, i => session.Change(() => C.curve = i), C.curve, .058f);
+            Label("Loop Animation", -.064f, -.176f, .311f, .061f, .037f);
+            Button(C.loop ? "ON" : "OFF", .156f, -.176f, .109f, () => session.Change(() => C.loop = !C.loop), C.loop, .06f);
         }
     }
 }
-

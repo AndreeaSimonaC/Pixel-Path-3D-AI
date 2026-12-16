@@ -11,24 +11,37 @@ namespace PixelPath
 {
     public partial class Studio : MonoBehaviour
     {
-        [Serializable]
-        class Room
-        {
-            public Group[] groups;
-        }
-        [Serializable]
-        class Group
-        {
-            public int color; public Vector3[] points; public int[] indices;
-        }
         readonly string[] palette = "287CAB 064059 042432 071B23 DB2B91 C71980 941F67 75DF95 2CAD24 0F500B FFC400 789DA7 96BBC7 E4F4F9".Split(' ');
         Material[] mats = new Material[14];
         Color[] ink = new Color[14];
         public Material surface;
+        public GameObject entrance;
+#if UNITY_EDITOR
+        // Used only by GalleryAuthor. Reuse the production layout and assign saved
+        // materials before serializing the entrance as a reusable prefab.
+        public GameObject AuthorEntrance(Material[] paints)
+        {
+            mats=paints;
+            for(int i=0;i<ink.Length;i++)ink[i]=paints[i].color;
+            ui=Node("Welcome",transform,Vector3.zero);
+            Menu();
+            panel.name="Welcome panel";
+            return ui.gameObject;
+        }
+#endif
+        Material projection;
         void OnDestroy()
         {
+            if (!Application.isPlaying)
+                return;
+            foreach (var glove in sleeves)
+                glove?.Release();
+            if (gloveMaterial)
+                Destroy(gloveMaterial);
+            if (projection)
+                Destroy(projection);
             foreach (var m in disposable)
-                if (m)
+                if (m && Application.isPlaying)
                     Destroy(m);
             foreach (var m in mats)
                 if (m)
@@ -75,13 +88,14 @@ namespace PixelPath
         void Start()
         {
             eye = Camera.main;
+
             if (XRSettings.isDeviceActive)
             {
                 var displays = new List<XRInputSubsystem>();
                 SubsystemManager.GetSubsystems(displays);
                 foreach (var sub in displays)
                     if (sub.TrySetTrackingOriginMode(TrackingOriginModeFlags.Floor))
-                        eye.transform.parent.localPosition = new Vector3(0, 0, -2.36f);
+                        eye.transform.parent.localPosition = new Vector3(0, 0, -2.62f);
             }
             for (int i = 0; i < 14; i++)
             {
@@ -91,12 +105,8 @@ namespace PixelPath
                 objectPaint[i] = new Material(Resources.Load<Shader>("Facets"));
                 objectPaint[i].color = ink[i];
             }
+            projection = new Material(Resources.Load<Shader>("Projection"));
             objectPaint[14] = new Material(objectPaint[13]) { color = new Color(1f, .76f, .56f) };
-            foreach (var g in JsonUtility.FromJson<Room>(Resources.Load<TextAsset>("Studio").text).groups)
-                Geometry(transform, g.points, g.indices, g.color);
-            panel = Node("Brand", transform, new Vector3(2.36f, 1.87f, 1.78f));
-            panel.localRotation = Quaternion.Euler(0, 39, 0);
-            Label("<b>PIXEL\nPATH <color=#DB2B91>3</color><color=#75DF95>D</color></b>", 0, 0, .81f, .55f, .21f);
             cursor = Solid(transform, Vector3.zero, Vector3.one * .015f, 10, PrimitiveType.Sphere);
             Rebuild();
         }
@@ -116,18 +126,18 @@ namespace PixelPath
         }
         Transform Plate(float x, float y, float w, float h, float z, int color, bool large = false)
         {
-            float a = w / 2, b = h / 2, k = Mathf.Min(a, b) * (large ? .18f : .34f);
+            float a = w / 2, b = h / 2, k = Mathf.Min(a, b) * (large ? .184f : .17f);
             var pts = new List<Vector3> { Vector3.zero };
             foreach (int s in new[] { -1, 1 })
             {
                 pts.Add(new Vector3(s * (a - k), -s * b));
                 pts.Add(new Vector3(s * a, -s * (b - k)));
-                if (large)
+                if (large && page != "work")
                 {
-                    pts.Add(new Vector3(s * a, -s * b * .5f));
-                    pts.Add(new Vector3(s * (a - k * .36f), -s * b * .31f));
-                    pts.Add(new Vector3(s * (a - k * .36f), s * b * .31f));
-                    pts.Add(new Vector3(s * a, s * b * .5f));
+                    pts.Add(new Vector3(s * a, -s * b * .47f));
+                    pts.Add(new Vector3(s * (a - k * .86f), -s * b * .16f));
+                    pts.Add(new Vector3(s * (a - k * .86f), s * b * .16f));
+                    pts.Add(new Vector3(s * a, s * b * .47f));
                 }
                 pts.Add(new Vector3(s * a, s * (b - k)));
                 pts.Add(new Vector3(s * (a - k), s * b));
@@ -143,24 +153,55 @@ namespace PixelPath
         {
             panel = Node(title, ui, new Vector3(x, y, z));
             panel.localRotation = Quaternion.Euler(tilt, yaw, 0);
-            Plate(0, 0, w, h, .006f, 12, true);
-            Plate(0, 0, w - .009f, h - .009f, .004f, 2, true);
-            foreach (int s in new[] { -1, 1 })
+            Plate(0, 0, w, h, .014f, 3, true);
+            Plate(0, 0, w - .012f, h - .012f, .004f, 2, true);
+            float a = w * .5f, b = h * .5f, k = Mathf.Min(a, b) * .184f;
+            float line = page == "work" ? .0055f : .009f;
+            foreach (int d in new[] { -1, 1 })
             {
-                Solid(panel, new Vector3(s * (w / 2 - Mathf.Min(w, h) * .032f), 0, 0), new Vector3(.009f, h * .31f, .004f), 4);
-                Solid(panel, new Vector3(s * w / 2, -h * .355f, 0), new Vector3(.01f, h * .11f, .004f), 7);
+                float sx = d * a;
+                if (d == 1)
+                    Stroke(0, 0, 1, line, 13, new[] { -a + k, b, a - k, b, a, b - k }, new[] { -a, b - k, -a + k, b }, new[] { -a + k, -b, a - k, -b });
+                if (page == "work")
+                {
+                    Stroke(0, 0, 1, line, 13, new[] { sx, b - k, sx, .55f * b });
+                    Stroke(0, 0, 1, line * 1.35f, 4, new[] { sx, .55f * b, sx, -.45f * b });
+                    Stroke(0, 0, 1, line * 1.4f, 7, new[] { sx, -.45f * b, sx, -b + k, sx - d * k, -b });
+                }
+                else
+                {
+                    float notch = d * (a - k * .86f);
+                    Stroke(0, 0, 1, line, 13, new[] { sx, b - k, sx, .47f * b });
+                    Stroke(0, 0, 1, line, 4, new[] { sx, .47f * b, notch, .16f * b, notch, -.16f * b, sx, -.47f * b });
+                    Stroke(0, 0, 1, line, 7, new[] { sx, -.47f * b, sx, -b + k, sx - d * k, -b });
+                }
             }
             if (title != "")
-                Label("<b>" + title + "</b>", 0, h * .36f, w * .82f, h * .18f, Math.Min(.075f, h * .145f));
+                Label("<b>" + title + "</b>", 0, h * .36f, w * .76f, h * .18f, Math.Min(page == "work" ? .071f : .104f, h * .147f));
         }
         Transform Button(string title, float x, float y, float w, Action action, bool on = false, float h = .078f, int color = 1)
         {
-            Plate(x, y, w, h, -.002f, on ? 7 : 12);
-            var t = Plate(x, y, w - .008f, h - .008f, -.004f, on ? 9 : color);
+            Plate(x, y, w, h, -.002f, on ? 7 : title == "Cancel" ? 4 : 12);
+            var t = Plate(x, y, w - Mathf.Min(.011f, h * .124f), h - Mathf.Min(.011f, h * .124f), -.004f, on ? 9 : color == 1 ? 2 : color);
             t.name = title;
             t.gameObject.AddComponent<BoxCollider>().size = new Vector3(w, h, .012f);
             actions[t] = action;
-            Label(title, x, y, w * .89f, h * .8f, h * .52f, color == 13 ? 3 : 13);
+            if (title.Length != 0)
+            {
+                string display = title switch
+                {
+                    "Objects" => "Hierarchy",
+                    "Ball" => "Sphere",
+                    "Tube" => "Cylinder",
+                    "Free" => "Free target",
+                    "Turn L" => "Turn left",
+                    "Turn R" => "Turn right",
+                    _ => title
+                };
+                Label(color == 13 ? "<b>" + display + "</b>" : title == "GET STARTED" ? "<b>    GET STARTED</b>" : display, x, y, w * .91f, h * .83f, h * .55f, color == 13 ? 3 : 13);
+            }
+            if (on && title != "GET STARTED")
+                Stroke(x, y - h * .39f, 1, .004f, 7, new[] { -w * .24f, 0f, w * .24f, 0f });
             return t;
         }
         void Row(float y, float span, string[] names, Action<int> press, int selected = -1, float height = .072f)
@@ -174,6 +215,11 @@ namespace PixelPath
         }
         void Rebuild()
         {
+            if (hover)
+            {
+                hover.GetComponent<Renderer>().sharedMaterial = oldMat;
+                hover = null;
+            }
             if (ui)
             {
                 ui.gameObject.SetActive(false);
@@ -190,13 +236,19 @@ namespace PixelPath
                 world.gameObject.SetActive(page == "work");
             if (model)
                 model.gameObject.SetActive(page == "work");
-            if (page == "work")
+            if (entrance)
+                entrance.SetActive(page == "welcome");
+            if (page == "welcome" && entrance)
+            {
+                var start = entrance.GetComponentInChildren<BoxCollider>();
+                actions[start.transform] = () => Go("modules");
+            }
+            else if (page == "work")
                 Workspace();
             else
                 Menu();
-            panel = Node("Notice", ui, new Vector3(0, 2.18f, -.28f));
+            panel = Node("Notice", ui, new Vector3(0, 2.32f, -.52f));
             status = Label(message, 0, 0, 1.6f, .095f, .052f, 10);
         }
     }
 }
-

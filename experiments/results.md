@@ -12,3 +12,5 @@ See [ICM validation](../docs/check.md) for the documentation-only review. These 
 
 2026-12-16 [RUN-001 T15](runs/RUN-001/02_execute/output/changes.md) active, data checks run.
 2026-12-16 [RUN-001 T15 evaluation](runs/RUN-001/03_validate/output/evaluation.md) complete. TESTED editor scenarios and second Android APK build, 2/4 self-score. VERIFY Quest 2 runtime.
+
+2026-12-16 [T15 refinement after owner feedback](runs/RUN-001/refinement/changes.md) for RUN-001 on experiment/codex-full-slop. TESTED Unity Edit Mode reload, Play Mode scenario, synthetic hands and Android package build. [Reference comparisons](runs/RUN-001/refinement/review.html). VERIFY physical Quest 2. This guided follow-up does not revise the independent evaluation.

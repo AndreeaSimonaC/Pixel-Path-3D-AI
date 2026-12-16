@@ -41,6 +41,8 @@ namespace PixelPath
                 }
                 if (hover)
                     hover.GetComponent<Renderer>().sharedMaterial = oldMat;
+                if (hover && status)
+                    status.text = message;
                 hover = null;
                 cursor.gameObject.SetActive(false);
                 if (XRSettings.isDeviceActive)
@@ -64,6 +66,10 @@ namespace PixelPath
                 }
                 else if (Mouse.current != null)
                 {
+#if UNITY_EDITOR
+                    if(Keyboard.current!=null&&Keyboard.current.hKey.wasPressedThisFrame){handPreview=!handPreview;PreviewHands();}
+                    if(handPreview)PreviewHands();
+#endif
                     var m = Mouse.current;
                     if (m.rightButton.isPressed)
                     {
@@ -100,7 +106,16 @@ namespace PixelPath
         }
         void Hand(XRHand h, int side)
         {
-            if (!h.isTracked || !Joint(h, XRHandJointID.IndexTip, out var index) || !Joint(h, XRHandJointID.ThumbTip, out var thumb) || !Joint(h, XRHandJointID.Palm, out var palm))
+            bool tracking = h.isTracked;
+            for (int j = (int)XRHandJointID.Wrist; tracking && j <= (int)XRHandJointID.LittleTip; j++)
+            {
+                if (j == 7 || j == 12 || j == 17 || j == 22)
+                    continue;
+                tracking = Joint(h, (XRHandJointID)j, out var pose);
+                if (tracking)
+                    joints[side][j] = pose.position;
+            }
+            if (!tracking)
             {
                 if (rays[side])
                     rays[side].gameObject.SetActive(false);
@@ -113,59 +128,16 @@ namespace PixelPath
                     dragging = false;
                 return;
             }
-            var root = gloves[side];
-            if (!root)
-            {
-                root = gloves[side] = Node("Glove", transform, Vector3.zero);
-                for (int i = 0; i < 17; i++)
-                    Solid(root, Vector3.zero, Vector3.one, i == 1 || i >= 2 && (i - 2) % 3 == 1 ? 7 : i >= 2 && (i - 2) % 3 == 2 ? 13 : 0, PrimitiveType.Sphere);
-            }
-            root.gameObject.SetActive(true);
-            if (!root.GetChild(0).GetComponent<Renderer>().sharedMaterial.Equals(objectPaint[0]))
-                for (int i = 0; i < 17; i++)
-                    root.GetChild(i).GetComponent<Renderer>().sharedMaterial = objectPaint[i == 1 || i >= 2 && (i - 2) % 3 == 1 ? 7 : i >= 2 && (i - 2) % 3 == 2 ? 14 : 0];
-            root.GetChild(0).SetPositionAndRotation(palm.position, palm.rotation);
-            root.GetChild(0).localScale = new Vector3(.093f, .043f, .117f);
-            root.GetChild(1).gameObject.SetActive(false);
-            if (wrists[side])
-                wrists[side].gameObject.SetActive(false);
-            if (Joint(h, XRHandJointID.Wrist, out var wrist))
-            {
-                root.GetChild(1).gameObject.SetActive(true);
-                root.GetChild(1).SetPositionAndRotation(wrist.position, wrist.rotation);
-                root.GetChild(1).localScale = new Vector3(.079f, .045f, .017f);
-                if (wrists[side])
-                {
-                    var t = wrists[side];
-                    t.gameObject.SetActive(true);
-                    t.position = wrist.position + Vector3.up * .116f;
-                    t.rotation = Quaternion.LookRotation(t.position - eye.transform.position);
-                }
-            }
-            for (int j = 0; j < 5; j++)
-            {
-                for (int n = 0; n < 3; n++)
-                    root.GetChild(2 + 3 * j + n).gameObject.SetActive(false);
-                var id = new[] { XRHandJointID.ThumbTip, XRHandJointID.IndexTip, XRHandJointID.MiddleTip, XRHandJointID.RingTip, XRHandJointID.LittleTip }[j];
-                if (!Joint(h, id, out var tip) || !Joint(h, (XRHandJointID)((int)id - 2), out var joint))
-                    continue;
-                var delta = tip.position - joint.position;
-                for (int k = 0; k < 3; k++)
-                {
-                    var t = root.GetChild(2 + 3 * j + k);
-                    t.gameObject.SetActive(true);
-                    t.SetPositionAndRotation(joint.position + delta * (k == 0 ? .23f : k == 1 ? .68f : .86f), Quaternion.LookRotation(delta));
-                    t.localScale = k == 0 ? new Vector3(.022f, .023f, delta.magnitude) : k == 1 ? new Vector3(.023f, .023f, .012f) : new Vector3(.017f, .017f, .021f);
-                }
-            }
-            bool press = Pinch(side, Vector3.Distance(index.position, thumb.position));
-            var point = index.position;
+            ShowHand(side);
+            var point = joints[side][(int)XRHandJointID.IndexTip];
+            bool press = Pinch(side, Vector3.Distance(point, joints[side][(int)XRHandJointID.ThumbTip]));
             var shoulder = eye.transform.position + Vector3.down * .19f + eye.transform.right * (side == 0 ? -.16f : .16f);
             var ray = new Ray(point, (point - shoulder).normalized);
             if (!rays[side])
                 rays[side] = Solid(transform, point, Vector3.one, 12);
             var beam = rays[side];
             beam.gameObject.SetActive(true);
+            beam.GetComponent<Renderer>().sharedMaterial = mats[held[side] ? 7 : 12];
             float length = Physics.Raycast(ray, out var contact, 4) ? contact.distance : .4f;
             beam.SetPositionAndRotation(ray.GetPoint(length * .5f), Quaternion.LookRotation(ray.direction));
             beam.localScale = new Vector3(.0017f, .0017f, length);
@@ -219,7 +191,29 @@ namespace PixelPath
                 {
                     hover = hit;
                     oldMat = hit.GetComponent<Renderer>().sharedMaterial;
-                    hit.GetComponent<Renderer>().sharedMaterial = mats[0];
+                    hit.GetComponent<Renderer>().sharedMaterial = mats[press ? 7 : 0];
+                    if (status)
+                        status.text = hit.name switch
+                        {
+                            "Name" => "Rename clip",
+                            "Copy" => "Duplicate clip",
+                            "Add" => "New clip",
+                            "Del" => "Delete clip",
+                            "Copy +1" => "Copy key to next frame",
+                            "Set key" => "Set keyframe",
+                            "Delete key" => "Delete keyframe",
+                            "Previous" => "Previous keyframe",
+                            "Next" when anim => "Next keyframe",
+                            "v" => "Hide timeline",
+                            ">" => "Next frame",
+                            "<" => "Previous frame",
+                            "Up" => "Increase layer or distance",
+                            "Down" => "Decrease layer or distance",
+                            "Free" => "Free target",
+                            "Layer" => "Use working layer",
+                            "Surface" => "Add beside surface",
+                            _ => message
+                        };
                 }
                 if (!press)
                     return;
@@ -243,7 +237,7 @@ namespace PixelPath
                 cursor.position = at;
                 cursor.localScale = Vector3.one * .018f;
                 if (press)
-                    InvokeAction(() => { var p = D.parts.Find(x => x.id == hit.name); if (tool == 1) Remove(p); else { selected = p.id; tab = 2; } });
+                    InvokeAction(() => { var p = D.parts.Find(x => x.id == hit.name); if (tool == 1) Remove(p); else { selected = p.id; tab = 2; propertiesClosed = false; } });
                 return;
             }
             Vector3 local;
@@ -282,5 +276,3 @@ namespace PixelPath
         }
     }
 }
-
-

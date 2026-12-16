@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 public static class QuestBuild {
- const string log="experiments/runs/RUN-001/02_execute/output/android.txt";
+ const string log="experiments/runs/RUN-001/refinement/android.txt";
  [MenuItem("Pixel Path/Build Quest APK")]
  public static void Start(){
   EditorUserBuildSettings.selectedBuildTargetGroup=BuildTargetGroup.Android;
@@ -14,11 +14,10 @@ public static class QuestBuild {
  static void Build(){
   try{
    var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
-    scenes=new[]{StudioScene.Path},target=BuildTarget.Android,locationPathName="Builds/PixelPathT15.apk",options=BuildOptions.Development});
+    scenes=new[]{StudioScene.Path},target=BuildTarget.Android,locationPathName="Builds/PixelPathT15-Refined.apk",options=BuildOptions.Development});
    File.AppendAllText(log,report.summary.result+" errors "+report.summary.totalErrors+" "+report.summary.totalTime+"\n");
    foreach(var step in report.steps)foreach(var m in step.messages.Where(m=>m.type!=LogType.Log))
     File.AppendAllText(log,m.content+"\n");
   }catch(System.Exception ex){File.AppendAllText(log,ex.ToString());}
  }
 }
-

@@ -1,0 +1,47 @@
+﻿<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixel Path 3D · T15 visual review</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:clamp(16px,4vw,60px);max-width:1480px;background:#071b23;color:#e4f4f9;font:16px/1.5 system-ui,sans-serif}
+header,nav,.modes{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-top:2px solid #75df95;padding-top:12px}strong{color:#75df95;letter-spacing:.13em;font-size:12px}h1{font-size:clamp(25px,3vw,42px);line-height:1.15;margin:15px 0}
+a{color:#96bbc7;text-underline-offset:4px}button{cursor:pointer;color:inherit;background:#042432;border:1px solid #789da7;padding:9px 16px;font:inherit;border-radius:4px}
+button[aria-pressed=true]{color:#071b23;background:#75df95;border-color:#75df95}button:hover,button:focus-visible{outline:2px solid #db2b91}
+nav{margin:20px 0 28px;gap:7px}main{display:grid;grid-template-columns:2fr 1fr;gap:20px;align-items:start}
+section{min-width:0}figure{position:relative;margin:0;background:#042432;overflow:hidden}figure img{display:block;width:100%;height:auto}#source{max-height:64vh;object-fit:contain}
+.modes{margin:12px 0}#note{max-width:78ch;font-size:18px;color:#e4f4f9}footer{margin-top:24px;border-top:1px solid #064059;color:#96bbc7;padding-top:16px}
+h2{font-size:17px;font-weight:600;margin:0 0 8px}#links{display:flex;gap:16px;flex-wrap:wrap}#links a{font-size:14px}
+@media(max-width:750px){main{grid-template-columns:1fr}nav{gap:4px}button{padding:8px;font-size:14px}}
+</style>
+<header><strong>PIXEL PATH 3D &nbsp; / &nbsp; T15</strong><a href="changes.md">Implementation record</a></header>
+<h1>Studio and interaction review</h1>
+<nav id="views" aria-label="View"></nav>
+<main><section><h2 id="caption">Unity capture</h2><figure><a id="open"><img id="frame" alt="Experimental Unity rendering"></a></figure>
+<div class="modes" id="modes"></div><p id="note"></p></section>
+<section><h2>Supplied visual evidence</h2><figure><a id="original"><img id="source" alt="Owner-provided visual reference"></a></figure><p id="links"></p></section></main>
+<footer>16 December 2026 · Unity 6000.3.25f1 · Windows editor with Android selected. The robot is temporary test data. Synthetic hand poses show the generated mesh and control placement. Quest 2 tracking, comfort and frame rate remain unverified.</footer>
+<script>
+const data=[
+["Entry","edit-mode","../02_execute/output/entry",["1000071603-frames.jpg","studio-unity.jpg","shelf-robots.png","original-color-palette.jpeg"],"The room and welcome control are saved prefab instances. This camera view was rendered after reopening the scene outside Play Mode. Compare the robot poses, voxel sign, shelf lighting and three raised tiers."],
+["Projects","projects","browser-test",["1000071547-frames.jpg","1000071603-frames.jpg"],"The title, folder rows and Back control follow the recordings. Project names and dates now occupy separate columns. The comparison shows the first browser iteration in this pass."],
+["Keyboard","keyboard","keyboard-test",["1000071603-frames.jpg"],"The input field sits above the QWERTY keyboard with the special keys on a dedicated row. The second version thickens key outlines."],
+["Canvas","canvas",null,["1000071603-frames.jpg"],"Width, height and length use independent steppers. Layout and typography are reconstruction choices."],
+["Modeling","modeling","../02_execute/output/model",["1000071164-frames.jpg","original-color-palette.jpeg"],"The dotted plane sits above a translucent projection. The palette follows the original swatch order. Voxel and free shapes share the left tool panel."],
+["Animation","clear","../02_execute/output/final-studio",["animation-timeline.jpg","1000071919-frames.jpg"],"With the modeling panels folded, the center stays open. Transport and key operations flank the timeline title. Ticks, key diamonds and elapsed time follow clip data."],
+["Edit","transform","animation",["1000071919-frames.jpg","1000071164-frames.jpg"],"A synthetic ray selected Edit on the left wrist. The transform and modeling panels can be used without leaving animation."],
+["Gloves","gloves","glove-test",["glove-blender.jpg","1000071919-frames.jpg"],"Editor test pose only. Wrist and finger openings use lime trim, with visible peach fingertips. Model, Edit and Color sit by the left wrist and Undo and Redo by the right forearm."],
+["Shelf actions","books","shelf-test",["1000071547-frames.jpg","1000071603-frames.jpg"],"Turn right to reach the action books. Their labels switch with the current module. The comparison shows the first shelf iteration in this pass."]
+];
+const el=id=>document.getElementById(id);
+function choose(n){
+ const [title,file,prior,refs,note]=data[n];
+ Array.from(el('views').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)));
+ el('note').textContent=note;el('modes').replaceChildren();el('links').replaceChildren();
+ function render(path){el('open').href=el('frame').src=path+'.png';el('caption').textContent=title+'  /  '+(path===file?'Refinement':'Earlier capture');Array.from(el('modes').children).forEach(b=>b.setAttribute('aria-pressed',String(b.value===path)))}
+ for(const path of [file,prior].filter(Boolean)){const b=document.createElement('button');b.value=path;b.textContent=path===file?'Refinement':'Earlier capture';b.onclick=()=>render(path);el('modes').append(b)}
+ render(file);
+ function ref(r){el('original').href=el('source').src='../../../../references/'+r}
+ for(const r of refs){const a=document.createElement('a');a.textContent=r;a.href='../../../../references/'+r;a.onclick=e=>{e.preventDefault();ref(r)};el('links').append(a)}
+ ref(refs[0]);
+}
+data.forEach((v,i)=>{const b=document.createElement('button');b.textContent=v[0];b.onclick=()=>choose(i);el('views').append(b)});choose(0)
+</script></html>

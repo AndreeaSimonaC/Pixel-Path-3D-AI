@@ -28,8 +28,9 @@ namespace PixelPath
             if (needle)
                 needle.localPosition = new Vector3(tick / C.duration * 1.25f - .625f, 0, -.024f);
             if (clock)
-                clock.text = $"{tick / 24:0.00} / {C.duration / 24f:0.00} s";
+                clock.text = $"{tick / 24:0.00}s / {C.duration / 24f:0.00}s";
         }
+        bool toolsClosed, propertiesClosed;
         void Workspace()
         {
             if (world)
@@ -44,13 +45,19 @@ namespace PixelPath
             var size = D.dimensions;
             Solid(board, new Vector3(0, -.045f, 0), new Vector3(size.x, .08f, size.z), 3);
             Solid(board, new Vector3(0, -.095f, 0), new Vector3(size.x, .02f, size.z), 6);
+            var cone = new Vector3[8];
+            var sides = new List<int>();
             for (int j = 0; j < 4; j++)
             {
-                var v = new Vector3((j % 2 - .5f) * size.x * Unit, -.016f, (j / 2 - .5f) * size.z * Unit);
-                var basePoint = new Vector3(v.x * .55f, -.7f, v.z * .55f);
-                var strand = Solid(world, (basePoint + v) * .5f, new Vector3(.003f, .003f, (v - basePoint).magnitude), 6);
-                strand.localRotation = Quaternion.LookRotation(v - basePoint);
+                var v = new Vector3((j == 0 || j == 3 ? -.5f : .5f) * size.x * Unit, -.016f, (j < 2 ? -.5f : .5f) * size.z * Unit);
+                cone[j] = v;
+                cone[j + 4] = new Vector3(v.x * .48f, -.675f, v.z * .48f) + world.InverseTransformVector(Vector3.forward * .24f);
+                int next = (j + 1) % 4;
+                sides.AddRange(new[] { j, next, j + 4, next, next + 4, j + 4 });
             }
+            var beam = Geometry(world, cone, sides.ToArray(), 6, true);
+            beam.GetComponent<Renderer>().sharedMaterial = projection;
+            beam.name = "Holographic projection";
             var dots = new List<Vector3>();
             var triangles = new List<int>();
             for (int x = 0; x < size.x; x++)
@@ -100,90 +107,135 @@ namespace PixelPath
                 Destroy(objects[id].gameObject);
                 objects.Remove(id);
             }
-            Panel("Model", -1.05f, 1.56f, -.28f, .59f, .88f, -31);
-            Row(.203f, .526f, new[] { "Brush", "Erase", "Select" }, i => tool = i, tool);
-            Row(.096f, .526f, new[] { "Voxel", "Box", "Ball", "Tube" }, i => { shape = i; tool = 0; }, shape);
-            Row(-.011f, .52f, new[] { "Layer", "Surface", "Free" }, i => mode = i, mode);
-            Row(-.118f, .52f, new[] { "Down", mode == 2 ? $"{range:F1} m" : "Y " + layer, "Up" }, i =>
+            if (toolsClosed)
             {
-                if (mode == 2)
-                    range = Mathf.Clamp(range + (i - 1) * .1f, .2f, 3.8f);
-                else
-                    layer = Mathf.Clamp(layer + i - 1, 0, size.y - 1);
-            });
-            Row(-.227f, .5f, new[] { "Turn L", "Turn R" }, i => yaw += i == 0 ? -15 : 15);
-            Row(-.333f, .49f, new[] { "Undo", "Redo" }, i => { session.History(i == 1); tick = 0; preview = false; });
-            Panel("", 1.05f, 1.56f, -.28f, .59f, .88f, 31);
-            Row(.339f, .48f, new[] { "Color", "Objects", "Edit" }, i => tab = i, tab);
-            var part = Current;
-            if (tab == 0)
-            {
-                for (int i = 0; i < 14; i++)
-                {
-                    int j = i;
-                    Button(i == color ? "*" : "", ((i % 4) - 1.5f) * .118f, .203f - (i / 4) * .123f, .109f, () => color = j, false, .107f, i);
-                }
-                Button("Apply to selection", 0, -.303f, .45f, () => { if (part != null) session.Change(() => part.color = color); });
+                panel = Node("Model handle", ui, new Vector3(-1.11f, 1.08f, -.48f));
+                panel.localRotation = Quaternion.Euler(0, -31, 0);
+                Button("Model", 0, 0, .32f, () => toolsClosed = false, false, .087f);
             }
-            else if (tab == 1)
-            {
-                listOffset = Mathf.Clamp(listOffset, 0, Math.Max(0, D.parts.Count - 1));
-                int n = 0;
-                foreach (var p in D.parts.Skip(listOffset).Take(5))
-                {
-                    Button((Grouped(p) ? p.group.Substring(0, 3) + " / " : "") + new[] { "Voxel", "Box", "Sphere", "Cylinder" }[p.shape] + "  " + p.id.Substring(0, 5), 0, .211f - .102f * n++, .47f, () => { selected = p.id; tab = 2; }, p == part);
-                }
-                Row(-.327f, .46f, new[] { "Prev", "Next" }, i => listOffset = Mathf.Clamp(listOffset + (i == 0 ? -5 : 5), 0, Math.Max(0, D.parts.Count - 1)));
-            }
-            else if (part == null)
-                Label("Select an object", 0, 0, .49f, .12f);
             else
             {
-                Row(.217f, .51f, new[] { "Move", "Rotate", "Scale" }, i => operation = i, operation);
-                Row(.109f, .47f, new[] { "X", "Y", "Z" }, i => axis = i, axis);
-                var pose = Pose(part);
-                Label(new[] { pose.position, pose.angles, pose.scale }[operation].ToString("F1"), 0, 0, .49f, .076f);
-                Row(-.104f, .43f, new[] { "-", "+" }, i => Adjust(part, i * 2 - 1));
-                Button("Delete object", 0, -.207f, .45f, () => Remove(part));
-                if (!anim)
-                    Row(-.324f, .49f, new[] { anchor == null ? "Link" : anchor == selected ? "Cancel" : "Join", groupEdit ? "Group" : "Single", "Leave" }, i =>
-                    {
-                        if (i == 0)
-                            Link(part);
-                        if (i == 1)
-                            groupEdit = !groupEdit;
-                        if (i == 2)
-                            session.Change(() => part.group = null);
-                    }, groupEdit ? 1 : -1, .067f);
-                if (anim)
-                    Label("Edits set a key", 0, -.332f, .43f, .063f, .038f, 7);
+                Panel("", -1.11f, 1.56f, -.48f, .693f, 1.04f, -31);
+                panel.name = "Modeling tools";
+                Button("-", .246f, .435f, .066f, () => toolsClosed = true, false, .068f).name = "Collapse tools";
+                Label("<b>Model</b>", 0, .44f, .48f, .083f, .073f);
+                string[] tools = { "Brush", "Erase", "Select" };
+                for (int i = 0; i < 3; i++)
+                {
+                    int j = i;
+                    float x = (j - 1) * .178f;
+                    Button("", x, .326f, .159f, () => tool = j, j == tool, .119f).name = tools[j];
+                    Symbol(tools[j], x, .348f, .068f);
+                    Label(tools[j], x, .299f, .146f, .044f, .038f);
+                }
+                Label(shape == 0 ? "VOXEL GRID" : "FREE PLACEMENT", 0, .198f, .5f, .054f, .038f, 7);
+                Row(.129f, .602f, new[] { "Voxel", "Box", "Ball", "Tube" }, i => { shape = i; tool = 0; }, shape, .074f);
+                Label("PLACEMENT TARGET", 0, .043f, .5f, .049f, .035f, 12);
+                Row(-.026f, .584f, new[] { "Layer", "Surface", "Free" }, i => mode = i, mode);
+                Label(mode == 2 ? "DISTANCE" : "WORKING LAYER", 0, -.116f, .53f, .051f, .035f, 12);
+                Row(-.191f, .552f, new[] { "Down", mode == 2 ? $"{range:F1} m" : "Y " + layer, "Up" }, i =>
+                {
+                    if (mode == 2)
+                        range = Mathf.Clamp(range + (i - 1) * .1f, .2f, 3.8f);
+                    else
+                        layer = Mathf.Clamp(layer + i - 1, 0, size.y - 1);
+                });
+                Row(-.301f, .525f, new[] { "Turn L", "Turn R" }, i => yaw += i == 0 ? -15 : 15);
+                Row(-.417f, .49f, new[] { "Undo", "Redo" }, i => { session.History(i == 1); tick = 0; preview = false; });
             }
-            panel = Node("Shelf actions", ui, new Vector3(1.74f, 1.51f, -.43f));
-            panel.localRotation = Quaternion.Euler(0, 57, 0);
+            if (propertiesClosed)
+            {
+                panel = Node("Properties handle", ui, new Vector3(1.11f, 1.08f, -.48f));
+                panel.localRotation = Quaternion.Euler(0, 31, 0);
+                Button("Properties", 0, 0, .32f, () => propertiesClosed = false, false, .087f);
+            }
+            else
+            {
+                Panel("", 1.11f, 1.56f, -.48f, .693f, 1.04f, 31);
+                panel.name = "Object properties";
+                Button("-", .246f, .435f, .066f, () => propertiesClosed = true, false, .068f).name = "Collapse properties";
+                Label("<b>" + new[] { "Color palette", "Hierarchy", "Transform" }[tab] + "</b>", -.021f, .44f, .444f, .079f, .066f);
+                Row(.335f, .575f, new[] { "Color", "Objects", "Edit" }, i => tab = i, tab);
+                var part = Current;
+                if (tab == 0)
+                {
+                    for (int i = 0; i < 14; i++)
+                    {
+                        int j = i;
+                        int slot = i < 4 ? i : i < 7 ? i + 1 : i < 10 ? i + 2 : i + 2;
+                        float x = (slot % 4 - 1.5f) * .136f, y = .195f - slot / 4 * .128f;
+                        Button("", x, y, .126f, () => color = j, false, .117f, i).name = "#" + palette[i];
+                        if (i == color)
+                            Stroke(x, y, .032f, .009f, i == 7 || i > 9 ? 3 : 13, new[] { -.8f, 0f, -.24f, -.48f, .79f, .58f });
+                    }
+                    Label("#" + palette[color], 0, -.294f, .46f, .067f, .05f, 12);
+                    Button("Apply to selection", 0, -.403f, .488f, () => { if (part != null) session.Change(() => part.color = color); });
+                }
+                else if (tab == 1)
+                {
+                    listOffset = Mathf.Clamp(listOffset, 0, Math.Max(0, D.parts.Count - 1));
+                    int n = 0;
+                    foreach (var p in D.parts.Skip(listOffset).Take(5))
+                    {
+                        Button((Grouped(p) ? p.group.Substring(0, 3) + " / " : "") + new[] { "Voxel", "Box", "Sphere", "Cylinder" }[p.shape] + "  " + p.id.Substring(0, 5), 0, .211f - .102f * n++, .47f, () => { selected = p.id; tab = 2; }, p == part);
+                    }
+                    Row(-.327f, .46f, new[] { "Prev", "Next" }, i => listOffset = Mathf.Clamp(listOffset + (i == 0 ? -5 : 5), 0, Math.Max(0, D.parts.Count - 1)));
+                }
+                else if (part == null)
+                    Label("Select an object", 0, 0, .49f, .12f);
+                else
+                {
+                    Row(.217f, .51f, new[] { "Move", "Rotate", "Scale" }, i => operation = i, operation);
+                    Row(.109f, .47f, new[] { "X", "Y", "Z" }, i => axis = i, axis);
+                    var pose = Pose(part);
+                    Label(new[] { pose.position, pose.angles, pose.scale }[operation].ToString("F1"), 0, 0, .49f, .076f);
+                    Row(-.104f, .43f, new[] { "-", "+" }, i => Adjust(part, i * 2 - 1));
+                    Button("Delete object", 0, -.207f, .45f, () => Remove(part));
+                    if (!anim)
+                        Row(-.324f, .49f, new[] { anchor == null ? "Link" : anchor == selected ? "Cancel" : "Join", groupEdit ? "Group" : "Single", "Leave" }, i =>
+                        {
+                            if (i == 0)
+                                Link(part);
+                            if (i == 1)
+                                groupEdit = !groupEdit;
+                            if (i == 2)
+                                session.Change(() => part.group = null);
+                        }, groupEdit ? 1 : -1, .067f);
+                    if (anim)
+                        Label("Edits set a key", 0, -.332f, .43f, .063f, .038f, 7);
+                }
+            }
+            panel = Node("Shelf actions", ui, new Vector3(2.61f, 1.413f, -.519f));
+            panel.localRotation = Quaternion.Euler(0, 54, 0);
+            panel.localScale = Vector3.one * 1.23f;
+            Solid(panel, new Vector3(0, -.271f, .15f), new Vector3(1.047f, .047f, .53f), 12);
+            Solid(panel, new Vector3(0, -.303f, -.103f), new Vector3(1.047f, .014f, .021f), 4);
             for (int i = 0; i < 3; i++)
             {
                 int j = i;
-                Solid(panel, new Vector3(0, .16f - i * .16f, .12f), new Vector3(.637f, .15f, .23f), new[] { 4, 7, 10 }[i]);
-                Button(new[] { "SAVE", anim ? "MODEL" : "ANIMATE", "EXIT" }[i], 0, .16f - i * .16f, .55f, () =>
+                int spine = new[] { 4, 8, 10 }[i];
+                float y = .16f - i * .16f;
+                Solid(panel, new Vector3(0, y, .163f), new Vector3(.82f, .146f, .31f), spine);
+                Solid(panel, new Vector3(-.338f, y, 0), new Vector3(.127f, .134f, .044f), spine);
+                for (int line = 0; line < 2; line++)
+                    Solid(panel, new Vector3(-.372f + .062f * line, y, -.024f), new Vector3(.009f, .136f, .007f), 13);
+                Button(new[] { "SAVE", anim ? "MODEL" : "ANIMATE", "EXIT" }[i], .06f, y, .666f, () =>
                 {
+                    switching = j == 1;
                     if (j == 0)
                         Save();
                     else if (j == 2)
                         Navigate(() => Go("welcome"));
                     else
                         Navigate(() => { anim = !anim; preview = anim; tick = 0; Go("work"); });
-                }, false, .116f, 13);
+                }, false, .134f, 13);
             }
-            Button(D.projectName + (session.dirty ? " *" : ""), 0, -.325f, .6f, () => Type("rename", D.projectName));
+            Button(D.projectName + (session.dirty ? " *" : ""), 0, -.397f, .69f, () => Type("rename", D.projectName));
             if (XRSettings.isDeviceActive)
-                for (int j = 0; j < 2; j++)
-                {
-                    panel = wrists[j] = Node("Wrist", ui, Vector3.down * 10);
-                    if (j == 0)
-                        Row(0, .27f, new[] { "Model", "Edit", "Color" }, i => { tab = i == 1 ? 2 : 0; if (i == 0) tool = 0; }, -1, .04f);
-                    else
-                        Row(0, .21f, new[] { "Undo", "Redo" }, i => session.History(i == 1), -1, .04f);
-                }
+            {
+                WristMenu(0);
+                WristMenu(1);
+            }
             if (anim)
                 Timeline();
             Poses();
