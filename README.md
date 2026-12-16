@@ -1,2 +1,22 @@
-# Pixel-Path-3D-AI
-An AI reconstruction of Pixel Path 3D using local AI models, Unity MCP, Blender MCP, and the ICM methodology, based on the original project's documentation.
+# Pixel Path 3D — independent AI reconstruction
+Documentation baseline: 15 December 2026, following Week 8 (8–14 December).
+
+Pixel Path 3D is a hand-tracked VR voxel modeling and keyframe animation studio for Meta Quest 2, inspired by the existing Pixel Path 2D web editor. This repository is a clean-room experiment, not the original thesis project. The documentation describes the original application. See [experimental results](experiments/results.md) for reconstruction progress. No original source code is included.
+
+## Start here
+Read AGENTS.md, then docs/01-project/overview.md, user-flow.md and status.md. Read only the relevant module and visual references before implementing a task. The source of truth for uncertain details is docs/00-context/verification.md. The [reference catalog](references/README.md) lists all nine supplied images. Follow the [workspace contract](CONTEXT.md) and [task routes](docs/00-context/index.md).
+
+## Evidence conventions
+- **Confirmed:** reported by the owner or established in project progress/context.
+- **Baseline design:** a previously discussed design direction, not proof of final appearance.
+- **Proposal:** independent reconstruction choice, open to the agent.
+- **Verify:** not recoverable precisely without original screenshots, Inspector settings or source files.
+
+Never claim a proposed or unverified detail reproduces the original exactly. Preserve the baseline across model experiments. Use separate working copies and record deviations.
+
+## Scope
+Main menu studio, project browser and VR keyboard; voxel modeling and free placement; hand menus and XR interactions; colors, hierarchy and transform tools; persistent projects; animation clips, keyframes, playback and timeline. Export and rigging are exploratory, not confirmed completed features.
+
+
+## V3 visual update
+Includes four original still references and four sampled video contact sheets. See references/README.md and the V3 sections in design and module documents. Exact Inspector values remain unverified.
