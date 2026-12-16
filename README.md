@@ -27,4 +27,9 @@ Includes four original still references and four sampled video contact sheets. S
 <img width="1315" height="567" alt="image" src="https://github.com/user-attachments/assets/43ce0ab8-1490-42bc-ae91-7b236d63f878" />
 <img width="1360" height="565" alt="image" src="https://github.com/user-attachments/assets/99125ee8-dea2-46de-8a49-f73d3b97defd" />
 
+# CODEX - 24 minutes - one more prompt results
+<img width="1387" height="562" alt="image" src="https://github.com/user-attachments/assets/5aad3719-0fd3-4fd9-945c-24eb62983209" />
+<img width="1377" height="556" alt="image" src="https://github.com/user-attachments/assets/98f91f60-40d2-48e2-9d3a-1fd35856186c" />
+<img width="1311" height="551" alt="image" src="https://github.com/user-attachments/assets/8ca495aa-61ef-40fc-84ef-dc8b7b6d4854" />
+
 
