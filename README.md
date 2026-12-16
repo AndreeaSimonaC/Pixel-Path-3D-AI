@@ -20,3 +20,11 @@ Main menu studio, project browser and VR keyboard; voxel modeling and free place
 
 ## V3 visual update
 Includes four original still references and four sampled video contact sheets. See references/README.md and the V3 sections in design and module documents. Exact Inspector values remain unverified.
+
+
+
+# CODEX - 54 minutes - first full app results
+<img width="1315" height="567" alt="image" src="https://github.com/user-attachments/assets/43ce0ab8-1490-42bc-ae91-7b236d63f878" />
+<img width="1360" height="565" alt="image" src="https://github.com/user-attachments/assets/99125ee8-dea2-46de-8a49-f73d3b97defd" />
+
+
