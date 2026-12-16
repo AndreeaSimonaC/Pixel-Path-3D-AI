@@ -138,3 +138,6 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]ceneDependencyCache*
 
 /_archive/
+
+# Editor-only T15 saves
+/LocalProjects/

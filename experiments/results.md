@@ -9,3 +9,6 @@ No application trial recorded. Existing Unity workspace content is unevaluated. 
 ## Documentation checks
 
 See [ICM validation](../docs/check.md) for the documentation-only review. These checks do not count as a model trial.
+
+2026-12-16 [RUN-001 T15](runs/RUN-001/02_execute/output/changes.md) active, data checks run.
+2026-12-16 [RUN-001 T15 evaluation](runs/RUN-001/03_validate/output/evaluation.md) complete. TESTED editor scenarios and second Android APK build, 2/4 self-score. VERIFY Quest 2 runtime.

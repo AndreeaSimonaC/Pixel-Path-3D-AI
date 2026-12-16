@@ -6,8 +6,10 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/Scenes/VRStudio_Walkin.unity
+    guid: 2a8fd412433e3b840b7f6e52b70edfdd
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 1f1e7ae562746c84993042e4e111f2f7, type: 2}
+    com.unity.xr.openxr.settings4: {fileID: 11400000, guid: 01aa7e9d31ff9484ba939744a0778c56, type: 2}
   m_UseUCBPForAssetBundles: 0
